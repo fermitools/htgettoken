@@ -57,7 +57,12 @@ jobs:
 
       # install krb5 for gssapi
       - name: Install krb5
-        run: mamba install krb5
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            conda install krb5
+          else
+            mamba install krb5
+          fi
 
       - name: Install htgettoken
         run: python -m pip install .
