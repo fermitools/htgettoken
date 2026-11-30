@@ -1,6 +1,6 @@
 Summary: Get OIDC bearer tokens by interacting with Hashicorp vault
 Name: htgettoken
-Version: 2.6
+Version: 2.7
 Release: 1%{?dist}
 
 License: BSD-3-Clause
@@ -52,8 +52,35 @@ htgettoken gets OIDC bearer tokens by interacting with Hashicorp vault
 %py3_build_wheel
 
 %install
+
+%if 0%{?rhel} && 0%{?rhel} < 9
+# On el8 Define a wrapper that intercepts pip and removes a problematic option
+REAL_PYTHON="%{__python3}"
+cat << EOF > pip-wrapper
+#!/bin/bash
+args=()
+while [[ \$# -gt 0 ]]; do
+    if [[ "\$1" == "--strip-file-prefix" ]]; then
+        shift 2
+    else
+        args+=("\$1")
+        shift
+    fi
+done
+set -x
+exec ${REAL_PYTHON} "\${args[@]}"
+EOF
+chmod +x pip-wrapper
+%global __python3 $PWD/pip-wrapper
+%endif
+
 # install the Python project
 %py3_install_wheel %{name}-%{version}-*.whl
+
+%if 0%{?rhel} && 0%{?rhel} < 9
+%global __python3 $REAL_PYTHON
+%endif
+
 # add -I to the shebang on the main program to ignore PYTHONPATH
 %define py3_shebang_flags I
 %py3_shebang_fix %{buildroot}%{_bindir}/%{name}
@@ -74,7 +101,15 @@ rm -rf $RPM_BUILD_ROOT
 
 
 %changelog
-# - Add missing -s, -f, and -v options to htdecodetoken man page.
+* Mon Nov 30 2026 Dave Dykstra <dwd@fnal.gov> 2.7-1
+- Improve retry handling to switch to the next server on any type of error
+  instead of only connection timeout.
+- Add hidden --custom-ips option to test retry handling; overrides the list
+  of IP addresses returned from the DNS lookup of the host address.
+- Add missing -s, -f, and -v options to htdecodetoken man page.
+- Skip pip install option --strip-file-prefix on el8 because it is unrecognized
+  by pip there even though it is included in the default py3_install_wheel
+  macro.
 
 * Thu Jan 15 2026 Dave Dykstra <dwd@fnal.gov> 2.6-1
 - Have htdecodetoken take advantage of new scitokens-verify ability
