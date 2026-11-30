@@ -30,11 +30,15 @@ jobs:
           - Ubuntu
           - Windows
         python-version:
-          - "3.7"
+          - "3.6"
           - "3.8"
           - "3.9"
-          - "3.10"
           - "3.11"
+          - "3.12"
+        exclude:
+          # mac does not support 3.6 anymore
+          - os: macOS
+            python-version: "3.6"
     runs-on: ${{ matrix.os }}-latest
     defaults:
       run:
