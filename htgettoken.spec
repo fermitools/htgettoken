@@ -55,22 +55,22 @@ htgettoken gets OIDC bearer tokens by interacting with Hashicorp vault
 
 %if 0%{?rhel} && 0%{?rhel} < 9
 # On el8 Define a wrapper that intercepts pip and removes a problematic option
-REAL_PYTHON="%{__python3}"
-cat << EOF > pip-wrapper
+cat << 'EOF' > pip-wrapper
 #!/bin/bash
 args=()
-while [[ \$# -gt 0 ]]; do
-    if [[ "\$1" == "--strip-file-prefix" ]]; then
+while [[ $# -gt 0 ]]; do
+    if [[ "$1" == "--strip-file-prefix" ]]; then
         shift 2
     else
-        args+=("\$1")
+        args+=("$1")
         shift
     fi
 done
 set -x
-exec ${REAL_PYTHON} "\${args[@]}"
+exec %{__python3} "${args[@]}"
 EOF
 chmod +x pip-wrapper
+%global __python3_original %{__python3}
 %global __python3 $PWD/pip-wrapper
 %endif
 
@@ -78,7 +78,7 @@ chmod +x pip-wrapper
 %py3_install_wheel %{name}-%{version}-*.whl
 
 %if 0%{?rhel} && 0%{?rhel} < 9
-%global __python3 $REAL_PYTHON
+%global __python3 %{__python3_original}
 %endif
 
 # add -I to the shebang on the main program to ignore PYTHONPATH
